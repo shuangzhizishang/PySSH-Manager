@@ -27,3 +27,12 @@ selftest-*.json
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Android 项目：构建缓存与本机配置
+android-app/.gradle/
+android-app/local.properties
+android-app/app/build/
+*.apk
+
+# WorkBuddy 本地工作记录
+.workbuddy/
