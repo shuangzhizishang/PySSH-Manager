@@ -34,7 +34,11 @@ class HostAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val host = hosts[position]
         holder.label.text = host.displayName
-        holder.target.text = host.target
+        holder.target.text = buildString {
+            append(host.target)
+            if (host.tags.isNotEmpty()) append("  [${host.tags.joinToString(",")}]")
+            if (host.jumpHostId.isNotBlank()) append("  ⇢跳板")
+        }
         holder.btnTerminal.setOnClickListener { onOpenTerminal(host) }
         holder.btnSftp.setOnClickListener { onOpenSftp(host) }
         holder.btnEdit.setOnClickListener { onEdit(host) }
@@ -44,7 +48,10 @@ class HostAdapter(
 
     fun submit(list: List<Host>) {
         hosts.clear()
-        hosts.addAll(list.sortedByDescending { it.lastConnectedAt })
+        // 按第一个标签分组排序，组内按最近连接
+        hosts.addAll(list.sortedWith(
+            compareBy<Host> { it.tags.firstOrNull() ?: "\uffff" }.thenByDescending { it.lastConnectedAt }
+        ))
         notifyDataSetChanged()
     }
 }

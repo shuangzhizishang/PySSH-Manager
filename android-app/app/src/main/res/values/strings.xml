@@ -45,4 +45,66 @@
     <string name="password_auth">密码认证</string>
     <string name="key_auth">私钥认证</string>
     <string name="download_dir">下载到本机</string>
+
+    <!-- 主机增强 -->
+    <string name="tags">标签（逗号分隔）</string>
+    <string name="jump_host">跳板机</string>
+    <string name="none">无</string>
+    <string name="import_export">导入 / 导出</string>
+    <string name="import_config">导入配置</string>
+    <string name="export_config">导出配置</string>
+    <string name="sync_config">配置同步</string>
+
+    <!-- 命令库 -->
+    <string name="command_library">命令库</string>
+    <string name="favorites">收藏</string>
+    <string name="history">历史</string>
+    <string name="add_favorite">收藏命令</string>
+    <string name="send_again">再次发送</string>
+    <string name="clear_history">清空历史</string>
+    <string name="search_commands">搜索命令…</string>
+    <string name="no_commands">暂无命令</string>
+    <string name="group">分组</string>
+    <string name="note">备注</string>
+
+    <!-- 密钥 -->
+    <string name="key_management">密钥管理</string>
+    <string name="generate_key">生成密钥</string>
+    <string name="deploy_pubkey">部署公钥到服务器</string>
+    <string name="copy_pubkey">复制公钥</string>
+    <string name="key_name">密钥名称</string>
+    <string name="key_passphrase">密钥口令（可选）</string>
+
+    <!-- 端口转发 -->
+    <string name="forwarding">端口转发</string>
+    <string name="add_forward">添加转发规则</string>
+    <string name="forward_local">本地转发 (-L)</string>
+    <string name="forward_remote">远端转发 (-R)</string>
+    <string name="forward_dynamic">动态 SOCKS5 (-D)</string>
+    <string name="listen_port">监听端口</string>
+    <string name="target_address">目标地址</string>
+    <string name="start_forward">启动</string>
+    <string name="stop_forward">停止</string>
+    <string name="forward_running">运行中</string>
+    <string name="forward_stopped">未启动</string>
+    <string name="dynamic_unsupported">安卓端暂不支持动态 SOCKS5 转发（仅保存规则）</string>
+
+    <!-- AI 助手 -->
+    <string name="ai_assistant">AI 助手</string>
+    <string name="ai_settings">AI 设置</string>
+    <string name="api_key">DeepSeek API Key</string>
+    <string name="base_url">接口地址</string>
+    <string name="model">模型</string>
+    <string name="effort">思考强度</string>
+    <string name="test_connection">测试连接</string>
+    <string name="ai_usage">用量</string>
+    <string name="ask_ai">向 AI 提问（配机器 / 诊断 / 解释输出）…</string>
+    <string name="ai_execute">执行</string>
+    <string name="ai_insert">插入终端</string>
+    <string name="danger_confirm">这是危险操作：「%1$s」\n确定要执行吗？</string>
+    <string name="ai_thinking">思考中…</string>
+    <string name="ai_include_env">附带机器信息</string>
+    <string name="ai_include_tail">附带终端输出</string>
+    <string name="ai_hint_key">请先在 AI 设置里填写 DeepSeek API Key</string>
+    <string name="usage_summary">本次 %1$s ｜ 累计 %2$s</string>
 </resources>

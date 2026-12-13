@@ -9,6 +9,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -36,6 +38,9 @@ class HostEditorActivity : AppCompatActivity() {
     private lateinit var keyPathLabel: TextView
     private lateinit var switchVerify: SwitchMaterial
     private lateinit var btnDelete: Button
+    private lateinit var editTags: EditText
+    private lateinit var jumpSpinner: Spinner
+    private var jumpHosts = listOf<com.lzlvlog.pyssh.model.Host>()
 
     companion object {
         const val REQ_PICK_KEY = 2001
@@ -58,8 +63,16 @@ class HostEditorActivity : AppCompatActivity() {
         keyPathLabel = findViewById(R.id.keyPathLabel)
         switchVerify = findViewById(R.id.switchVerify)
         btnDelete = findViewById(R.id.btnDelete)
+        editTags = findViewById(R.id.editTags)
+        jumpSpinner = findViewById(R.id.jumpSpinner)
 
         editingId = intent.getStringExtra(MainActivity.EXTRA_HOST_ID)
+
+        // 跳板机候选：其他主机 + "无"
+        jumpHosts = app.hosts.all().filter { it.id != editingId }
+        val jumpNames = listOf(getString(R.string.none)) + jumpHosts.map { it.displayName }
+        jumpSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, jumpNames)
+
         editingId?.let { load(it) }
 
         authGroup.setOnCheckedChangeListener { _, checkedId ->
@@ -91,6 +104,9 @@ class HostEditorActivity : AppCompatActivity() {
         keyUri = host.keyUri
         if (keyUri.isNotBlank()) keyPathLabel.text = "私钥：$keyUri"
         switchVerify.isChecked = host.verifyHostKey
+        editTags.setText(host.tags.joinToString(","))
+        val jumpIdx = jumpHosts.indexOfFirst { it.id == host.jumpHostId }
+        jumpSpinner.setSelection(if (jumpIdx >= 0) jumpIdx + 1 else 0)
         if (host.authType == "key") authGroup.check(R.id.radioKey) else authGroup.check(R.id.radioPassword)
         // 密码/口令不回显，留空表示不修改
     }
@@ -105,6 +121,14 @@ class HostEditorActivity : AppCompatActivity() {
         val username = editUsername.text.toString().trim().ifBlank { "root" }
         val isKey = authGroup.checkedRadioButtonId == R.id.radioKey
         val id = editingId ?: HostStore.makeId()
+        val tags = editTags.text.toString().split(",").map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        val jumpId = jumpSpinner.selectedItemPosition.let { pos ->
+            if (pos > 0) jumpHosts.getOrNull(pos - 1)?.id ?: "" else ""
+        }
+        if (jumpId == id) {
+            Toast.makeText(this, "主机不能把自己设为跳板机", Toast.LENGTH_SHORT).show()
+            return
+        }
 
         val host = Host(
             id = id,
@@ -116,6 +140,8 @@ class HostEditorActivity : AppCompatActivity() {
             keyUri = keyUri,
             verifyHostKey = switchVerify.isChecked,
             lastConnectedAt = app.hosts.get(id)?.lastConnectedAt ?: 0L,
+            tags = tags,
+            jumpHostId = jumpId,
         )
 
         if (isKey) {

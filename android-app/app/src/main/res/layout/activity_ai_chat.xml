@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:padding="6dp" android:background="#FFEEEEEE">
+        <TextView android:id="@+id/usageText" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:textSize="12sp" android:textColor="#FF666666" />
+        <CheckBox android:id="@+id/checkEnv" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/ai_include_env" android:checked="true" android:textSize="12sp" />
+        <CheckBox android:id="@+id/checkTail" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/ai_include_tail" android:checked="true" android:textSize="12sp" />
+    </LinearLayout>
+
+    <ScrollView android:id="@+id/chatScroll" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:id="@+id/chatContainer" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" />
+    </ScrollView>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:padding="6dp">
+        <EditText android:id="@+id/questionInput" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:hint="@string/ask_ai" android:maxLines="4"
+            android:inputType="textMultiLine|textCapSentences" />
+        <Button android:id="@+id/btnAsk" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/send" />
+    </LinearLayout>
+</LinearLayout>

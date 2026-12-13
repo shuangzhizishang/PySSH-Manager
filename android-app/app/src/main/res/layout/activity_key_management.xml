@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp">
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="本机密钥对（私钥加密保存在 Keystore）" android:textStyle="bold" android:paddingBottom="8dp" />
+
+    <TextView android:id="@+id/emptyView" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="还没有密钥，点下方生成"
+        android:gravity="center" android:padding="24dp" />
+
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/keyRecycler"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+    <Button android:id="@+id/btnGenerate" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/generate_key" />
+</LinearLayout>

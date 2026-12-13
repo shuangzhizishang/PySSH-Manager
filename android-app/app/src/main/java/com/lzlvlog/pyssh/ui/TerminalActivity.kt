@@ -1,5 +1,6 @@
 package com.lzlvlog.pyssh.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
 import android.view.inputmethod.EditorInfo
@@ -26,9 +27,11 @@ import java.io.OutputStream
 import kotlin.coroutines.resume
 
 class TerminalActivity : AppCompatActivity() {
+    companion object { const val REQ_COMMAND = 4001 }
     private val app get() = application as App
     private lateinit var hostId: String
     private var client: SshClient? = null
+    private var jumpClientRef: SshClient? = null
     private var outputStream: OutputStream? = null
     private val parser = AnsiParser()
 
@@ -68,8 +71,27 @@ class TerminalActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnClear).setOnClickListener {
             parser.clear(); termOutput.text = ""
         }
+        findViewById<Button>(R.id.btnAi).setOnClickListener {
+            if (app.credentials.getAiKey().isNullOrBlank()) {
+                Toast.makeText(this, R.string.ai_hint_key, Toast.LENGTH_LONG).show()
+                startActivity(Intent(this, AiSettingsActivity::class.java))
+            } else {
+                startActivity(Intent(this, AiChatActivity::class.java).putExtra(MainActivity.EXTRA_HOST_ID, hostId))
+            }
+        }
+        findViewById<Button>(R.id.btnCmdLib).setOnClickListener {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(this, CommandLibraryActivity::class.java), REQ_COMMAND)
+        }
+        findViewById<Button>(R.id.btnFav).setOnClickListener { favoriteCurrent() }
 
         connect()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 处理 AI 面板排队发送的命令
+        TerminalBridge.drainCommands().forEach { cmd -> sendBytes((cmd + "\n").toByteArray()) }
     }
 
     /** 在主线程弹窗询问是否信任指纹，挂起等待用户选择 */
@@ -89,8 +111,27 @@ class TerminalActivity : AppCompatActivity() {
         progress.visibility = android.view.View.VISIBLE
         lifecycleScope.launch(Dispatchers.IO) {
             val host = app.hosts.get(hostId) ?: return@launch
-            val c = SshClient(host, app.credentials, app.hosts, filesDir)
+            // 跳板机：先连接跳板机，再经其隧道连目标
+            var jump: SshClient? = null
+            try {
+                if (host.jumpHostId.isNotBlank()) {
+                    val jumpHost = app.hosts.get(host.jumpHostId)
+                    if (jumpHost != null) {
+                        jump = SshClient(jumpHost, app.credentials, app.hosts, filesDir)
+                        jump.connect()
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    progress.visibility = android.view.View.GONE
+                    appendLine("跳板机连接失败：${e.message}")
+                }
+                jump?.close()
+                return@launch
+            }
+            val c = SshClient(host, app.credentials, app.hosts, filesDir, jumpClient = jump)
             client = c
+            jumpClientRef = jump
             var trusted = false
 
             while (true) {
@@ -116,6 +157,10 @@ class TerminalActivity : AppCompatActivity() {
 
             try {
                 val out = c.openShell { bytes ->
+                    // 累积终端尾部给 AI 上下文
+                    runCatching {
+                        TerminalBridge.setTail(hostId, parser.snapshot().toString())
+                    }
                     lifecycleScope.launch(Dispatchers.Main) {
                         termOutput.text = parser.append(bytes)
                         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
@@ -138,8 +183,26 @@ class TerminalActivity : AppCompatActivity() {
     private fun sendInput() {
         val text = termInput.text.toString()
         if (text.isEmpty()) return
+        app.commands.record(text, hostId)
         sendBytes((text + "\n").toByteArray())
         termInput.setText("")
+    }
+
+    private fun favoriteCurrent() {
+        val text = termInput.text.toString().trim()
+        if (text.isBlank()) { Toast.makeText(this, "请先在输入框输入命令", Toast.LENGTH_SHORT).show(); return }
+        app.commands.addFavorite(text, hostId = hostId)
+        Toast.makeText(this, "已收藏", Toast.LENGTH_SHORT).show()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_COMMAND && resultCode == android.app.Activity.RESULT_OK) {
+            val cmd = data?.getStringExtra(CommandLibraryActivity.EXTRA_COMMAND) ?: return
+            termInput.setText(cmd)
+            termInput.setSelection(cmd.length)
+        }
     }
 
     private fun sendBytes(bytes: ByteArray) {
@@ -164,5 +227,6 @@ class TerminalActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         client?.close()
+        jumpClientRef?.close()
     }
 }

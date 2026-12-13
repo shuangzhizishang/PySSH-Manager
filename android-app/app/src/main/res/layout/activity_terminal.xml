@@ -58,6 +58,27 @@
                 android:minWidth="48dp"
                 android:text="@string/clear"
                 android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnCmdLib"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:text="@string/command_library"
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnFav"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:text="@string/add_favorite"
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnAi"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:text="@string/ai_assistant"
+                android:textSize="12sp" />
         </LinearLayout>
     </HorizontalScrollView>
 

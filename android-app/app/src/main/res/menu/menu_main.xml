@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/menuCommandLibrary" android:title="@string/command_library" />
+    <item android:id="@+id/menuKeyManagement" android:title="@string/key_management" />
+    <item android:id="@+id/menuForwarding" android:title="@string/forwarding" />
+    <item android:id="@+id/menuAiSettings" android:title="@string/ai_settings" />
+    <item android:id="@+id/menuImportExport" android:title="@string/import_export" />
+    <item android:id="@+id/menuSync" android:title="@string/sync_config" />
+</menu>

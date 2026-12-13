@@ -1,14 +1,18 @@
 package com.lzlvlog.pyssh.ssh
 
+import com.jcraft.jsch.ChannelDirectTCPIP
 import com.jcraft.jsch.ChannelShell
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.Session
+import com.jcraft.jsch.SocketFactory
 import com.jcraft.jsch.UserInfo
 import com.lzlvlog.pyssh.data.CredentialStore
 import com.lzlvlog.pyssh.data.HostStore
 import com.lzlvlog.pyssh.model.Host
 import java.io.File
+import java.io.InputStream
 import java.io.OutputStream
+import java.net.Socket
 import java.nio.charset.StandardCharsets
 import java.util.Properties
 import java.util.concurrent.atomic.AtomicBoolean
@@ -26,6 +30,8 @@ class SshClient(
     private val credentials: CredentialStore,
     private val hostStore: HostStore,
     filesDir: File,
+    /** 跳板机会话（可选）：所有 TCP 连接经它的 direct-tcpip 隧道转发 */
+    private val jumpClient: SshClient? = null,
 ) {
     private val jsch = JSch()
     private var session: Session? = null
@@ -64,6 +70,23 @@ class SshClient(
 
         val s = jsch.getSession(host.username, host.hostname, host.port).apply {
             setConfig(config)
+            // 跳板机：把目标 TCP 连接走 direct-tcpip 隧道
+            jumpClient?.let { jump ->
+                val js = jump.session ?: error("跳板机尚未连接")
+                setSocketFactory(object : SocketFactory {
+                    override fun createSocket(host: String?, port: Int): Socket {
+                        val ch = js.openChannel("direct-tcpip") as ChannelDirectTCPIP
+                        ch.setHost(host)
+                        ch.setPort(port)
+                        ch.setOrgIPAddress("127.0.0.1")
+                        ch.setOrgPort(0)
+                        ch.connect(15_000)
+                        return TunnelSocket(ch)
+                    }
+                    override fun getInputStream(socket: Socket): InputStream = socket.getInputStream()
+                    override fun getOutputStream(socket: Socket): OutputStream = socket.getOutputStream()
+                })
+            }
             setUserInfo(object : UserInfo {
                 override fun getPassword(): String = password
                 override fun getPassphrase(): String? = credentials.getPassphrase(hostId)
@@ -165,6 +188,8 @@ class SshClient(
     }
 
     val isConnected: Boolean get() = session?.isConnected == true && !closed.get()
+    /** 供端口转发在已连接会话上申请隧道。 */
+    val currentSession: Session? get() = session
 
     fun close() {
         closed.set(true)
@@ -172,6 +197,19 @@ class SshClient(
         runCatching { session?.disconnect() }
         shellChannel = null
         session = null
+    }
+}
+
+/** 把 direct-tcpip channel 伪装成 Socket 供 JSch 连接复用。 */
+private class TunnelSocket(private val channel: ChannelDirectTCPIP) : Socket() {
+    private val chIn: InputStream = channel.inputStream
+    private val chOut: OutputStream = channel.outputStream
+    override fun getInputStream(): InputStream = chIn
+    override fun getOutputStream(): OutputStream = chOut
+    override fun isConnected(): Boolean = channel.isConnected
+    override fun close() {
+        runCatching { channel.disconnect() }
+        super.close()
     }
 }
 

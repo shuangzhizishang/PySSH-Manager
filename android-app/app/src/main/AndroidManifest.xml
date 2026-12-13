@@ -48,5 +48,33 @@
             android:exported="false"
             android:label="@string/sftp"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.CommandLibraryActivity"
+            android:exported="false"
+            android:label="@string/command_library"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.KeyManagementActivity"
+            android:exported="false"
+            android:label="@string/key_management" />
+
+        <activity
+            android:name=".ui.ForwardingActivity"
+            android:exported="false"
+            android:label="@string/forwarding" />
+
+        <activity
+            android:name=".ui.AiSettingsActivity"
+            android:exported="false"
+            android:label="@string/ai_settings"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.AiChatActivity"
+            android:exported="false"
+            android:label="@string/ai_assistant"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

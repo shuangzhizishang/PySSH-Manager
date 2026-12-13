@@ -19,6 +19,10 @@ data class Host(
     val keyUri: String = "",
     val verifyHostKey: Boolean = true,
     val lastConnectedAt: Long = 0L,
+    /** 标签（第一个标签用于分组显示） */
+    val tags: List<String> = emptyList(),
+    /** 跳板机主机 id（为空表示直连） */
+    val jumpHostId: String = "",
 ) {
     val displayName: String get() = label.ifBlank { hostname.ifBlank { "未命名主机" } }
     val target: String get() = "$username@$hostname:$port"
@@ -33,6 +37,8 @@ data class Host(
         put("keyUri", keyUri)
         put("verifyHostKey", verifyHostKey)
         put("lastConnectedAt", lastConnectedAt)
+        put("tags", org.json.JSONArray(tags))
+        put("jumpHostId", jumpHostId)
     }
 
     companion object {
@@ -46,6 +52,10 @@ data class Host(
             keyUri = obj.optString("keyUri", ""),
             verifyHostKey = obj.optBoolean("verifyHostKey", true),
             lastConnectedAt = obj.optLong("lastConnectedAt", 0L),
+            tags = obj.optJSONArray("tags")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optString(it, null) }
+            } ?: emptyList(),
+            jumpHostId = obj.optString("jumpHostId", ""),
         )
     }
 }

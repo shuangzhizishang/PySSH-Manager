@@ -30,6 +30,7 @@ class SftpActivity : AppCompatActivity() {
     private val app get() = application as App
     private lateinit var hostId: String
     private var client: SshClient? = null
+    private var jumpClientRef: SshClient? = null
     private var sftp: ChannelSftp? = null
 
     private var currentPath = "."
@@ -95,8 +96,19 @@ class SftpActivity : AppCompatActivity() {
         progress(true)
         lifecycleScope.launch(Dispatchers.IO) {
             val host = app.hosts.get(hostId) ?: return@launch
-            val c = SshClient(host, app.credentials, app.hosts, filesDir)
+            var jump: SshClient? = null
+            try {
+                if (host.jumpHostId.isNotBlank()) {
+                    app.hosts.get(host.jumpHostId)?.let { jh ->
+                        jump = SshClient(jh, app.credentials, app.hosts, filesDir).also { it.connect() }
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { fail(e) }; return@launch
+            }
+            val c = SshClient(host, app.credentials, app.hosts, filesDir, jumpClient = jump)
             client = c
+            jumpClientRef = jump
             var trusted = false
             while (true) {
                 try {
@@ -340,5 +352,6 @@ class SftpActivity : AppCompatActivity() {
         super.onDestroy()
         runCatching { sftp?.disconnect() }
         client?.close()
+        jumpClientRef?.close()
     }
 }
