@@ -17,6 +17,7 @@ from ..hosts import Host
 from ..localsession import LocalShellSession
 from ..session import SSHSession
 from ..sshclient import SSHClient
+from ..terminal.history import ShellHistory
 from ..terminal.view import TerminalView
 from .command_library import CommandLibraryDialog
 
@@ -113,6 +114,11 @@ class TerminalTab(QWidget):
         self.view.terminal_resized.connect(self._on_resized)
         self.view.title_changed.connect(self._on_title)
         self.view.copied.connect(self._on_copied)
+        self.view.line_history = ShellHistory(
+            provider=self._history_commands,
+            send=lambda data: self.view.data_to_send.emit(data),
+            record=self._record_command,
+        )
 
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
@@ -144,6 +150,7 @@ class TerminalTab(QWidget):
 
         normalized = payload.replace("\r\n", "\n").replace("\r", "\n")
         self.send_raw(normalized)
+        self.view.reset_line_history()
 
     def send_raw(self, text: str) -> None:
         """把任意文本按终端要求（``\\r`` 换行）发给远端，不记历史。"""
@@ -155,6 +162,7 @@ class TerminalTab(QWidget):
 
         normalized = text.replace("\r\n", "\n").replace("\r", "\n")
         self._on_input((normalized.replace("\n", "\r") + "\r").encode("utf-8"))
+        self.view.reset_line_history()
 
     def favorite_text(self, text: str) -> bool:
         """把一段文本收藏为命令，返回是否新增成功。"""
@@ -194,6 +202,17 @@ class TerminalTab(QWidget):
 
     def _host_id(self) -> str:
         return self.host.id if self.host is not None else LOCAL_ID
+
+    def _history_commands(self) -> list[str]:
+        """本主机的历史命令，按时间正序（旧 → 新）供 ↑/↓ 回放。"""
+
+        entries = get_store().history_for(self._host_id())
+        return [item.text for item in reversed(entries)]
+
+    def _record_command(self, text: str) -> None:
+        """用户在终端里敲完回车的命令记进命令库历史。"""
+
+        get_store().record_history(text, self._host_id())
 
     def _on_copied(self, text: str) -> None:
         """选中/复制后给个轻提示（状态栏由主窗口负责，这里只在有状态栏时提示）。"""
@@ -364,6 +383,7 @@ class TerminalTab(QWidget):
         if jump is not None:
             self.jump = jump
 
+        self.view.reset_line_history()
         self._stop_session()
         self._on_status_changed("○ 正在连接...", "#d29922")
         self.start()

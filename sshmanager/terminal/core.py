@@ -11,6 +11,10 @@ import pyte
 #: 回滚历史保留多少行
 HISTORY_LINES = 2000
 
+#: DECCKM（DEC 私有模式 1，应用光标键）：pyte 把私有模式左移 5 位存放，
+#: 当前版本的 pyte.modes 未导出该常量，这里按同样编码定义。
+DECCKM = 1 << 5
+
 
 # ----------------------------------------------------------------------
 # 键盘 -> 终端字节序列
@@ -165,7 +169,7 @@ class Emulator:
     def application_cursor_keys(self) -> bool:
         """DECCKM：应用模式下方向键要发 SS3 序列。"""
 
-        return bool(self.screen.mode & pyte.modes.DECCKM)
+        return DECCKM in self.screen.mode
 
     # ------------------------------------------------------------------
     # 数据流

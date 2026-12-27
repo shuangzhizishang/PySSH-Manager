@@ -111,7 +111,7 @@ def _check_gui(data_dir: Path) -> dict:
         actions = [
             "action_connect", "action_new_session", "action_sftp", "action_command_library",
             "action_copy_output", "action_save_output", "action_favorite_selection",
-            "action_select_to_copy", "action_local", "action_split_h",
+            "action_select_to_copy", "action_local_history", "action_local", "action_split_h",
             "action_split_hosts_h", "action_split_hosts_v", "action_sync_input",
             "action_ai", "action_ai_settings", "action_ai_explain",
         ]

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QDockWidget,
@@ -226,6 +226,16 @@ class MainWindow(QMainWindow):
         self.action_select_to_copy.setChecked(True)
         self.action_select_to_copy.toggled.connect(self.set_select_to_copy)
 
+        self.action_local_history = QAction("↑/↓ 历史命令回放（Kali 风格）", self)
+        self.action_local_history.setToolTip(
+            "按上/下键在当前命令行切换本机记录的历史命令；进入 vim/less 等程序时自动让给远端"
+        )
+        self.action_local_history.setCheckable(True)
+        self.action_local_history.setChecked(
+            bool(QSettings(APP_NAME, APP_NAME).value("local_history_keys", True))
+        )
+        self.action_local_history.toggled.connect(self.set_local_history)
+
         self.action_replay = QAction("回放录制…", self)
         self.action_replay.triggered.connect(self.open_replay)
 
@@ -320,6 +330,7 @@ class MainWindow(QMainWindow):
         edit_menu.addAction(self.action_save_output)
         edit_menu.addSeparator()
         edit_menu.addAction(self.action_select_to_copy)
+        edit_menu.addAction(self.action_local_history)
 
         ai_menu = self.menuBar().addMenu("AI")
         ai_menu.addAction(self.action_ai)
@@ -2034,6 +2045,19 @@ class MainWindow(QMainWindow):
                 view.select_to_copy = bool(enabled)
 
         self.statusBar().showMessage(f"选中即复制：{'开启' if enabled else '关闭'}")
+
+    def set_local_history(self, enabled: bool) -> None:
+        """开关 ↑/↓ 本地命令历史回放（偏好写入 QSettings，新标签同样生效）。"""
+
+        QSettings(APP_NAME, APP_NAME).setValue("local_history_keys", bool(enabled))
+
+        for pane in self._all_terminal_panes_all():
+            view = getattr(pane, "view", None)
+
+            if view is not None:
+                view.history_keys_enabled = bool(enabled)
+
+        self.statusBar().showMessage(f"↑/↓ 历史命令回放：{'开启' if enabled else '关闭'}")
 
     def _all_terminal_panes_all(self) -> list:
         """所有标签（含所有分屏面板与本地终端）里的终端面板。"""

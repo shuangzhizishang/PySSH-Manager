@@ -45,6 +45,10 @@
   历史自动记录发送过的命令（连续重复只留一条），可搜索、再次发送、一键收藏；
   条目本身支持**复制 / 剪切 / 粘贴到别的分组 / 撤销**（`Ctrl+C/X/V/Z`，删除也能撤销）；
   终端里选中一段可直接收藏（`Ctrl+Shift+S`）
+- **↑/↓ 历史命令回放（Kali/bash 风格）**：终端里直接敲的命令回车后自动记进本机历史；
+  按 `↑` 把当前行换成上一条命令、按 `↓` 往前翻并回到按 `↑` 前输入的草稿，
+  不受远端 shell 是否带 readline 历史影响。进入 `vim`/`less` 等全屏程序时自动让给远端；
+  可在「编辑 → ↑/↓ 历史命令回放」里关闭（偏好会记住）
 - **输出导出**：把终端全部输出（含回滚区）复制到剪贴板或另存为 UTF-8 文本文件
   （`Ctrl+Alt+S`）
 - **分屏**：左右 / 上下分屏，**最多两个面板**（每个面板是独立连接；已到上限后点另一种
@@ -287,6 +291,7 @@ sshmanager/
   forwarding.py             三类端口转发（-L / -R / SOCKS5 -D）
   terminal/
     core.py                 pyte 封装 + 键盘序列编码
+    history.py              当前命令行跟踪 + ↑/↓ 本地历史回放
     view.py                 终端控件：网格渲染、选区、滚动、快捷键、输出导出
   ui/
     main_window.py          主窗口：主机侧边栏 + 多标签（终端 / 分屏 / SFTP / 本地终端）
@@ -317,6 +322,7 @@ tests/
   test_keygen.py            密钥生成与 ProxyJump / 标签解析单测
   test_recording_sync_ppk.py 录制、配置同步、PPK 导入单测
   test_commands.py          命令库（收藏/历史/条目复制粘贴撤销）单测
+  test_terminal_history.py  ↑/↓ 历史命令回放与键盘序列单测
   test_fileops.py           文件剪贴板与撤销栈单测
   test_transfer_progress.py 传输百分比与 ETA 单测
   test_sync_and_ui.py       同步输入、分屏上限、SFTP 过滤/截断单测

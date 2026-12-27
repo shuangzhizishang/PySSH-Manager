@@ -5,12 +5,13 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
+from PySide6.QtCore import QPoint, QRect, QSettings, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QGuiApplication, QPainter
 from PySide6.QtWidgets import QAbstractScrollArea
 
 from .core import KEY_SEQUENCES, CellStyle, Emulator, ctrl_byte
-from ..settings import trace_ui
+from .history import ShellHistory
+from ..settings import APP_NAME, trace_ui
 
 
 def _trace_enabled() -> bool:
@@ -83,6 +84,14 @@ class TerminalView(QAbstractScrollArea):
 
         #: 鼠标松开时自动把选中内容复制到 Windows 剪贴板（PuTTY 风格）
         self.select_to_copy = True
+
+        #: ↑/↓ 使用本地命令历史回放（Kali/bash 风格）
+        self.history_keys_enabled = bool(
+            QSettings(APP_NAME, APP_NAME).value("local_history_keys", True)
+        )
+
+        #: 当前命令行跟踪器，由 TerminalTab 注入（当前行 + 历史导航）
+        self.line_history: ShellHistory | None = None
 
         # 绘制缓存：颜色与字体按样式键复用，避免每格新建 QColor/QFont
         self._color_cache: dict[str, QColor] = {}
@@ -848,23 +857,35 @@ class TerminalView(QAbstractScrollArea):
 
         return len(payload.encode("utf-8"))
 
+    def reset_line_history(self) -> None:
+        """丢弃当前命令行跟踪状态（重连、从命令库直接发命令时调用）。"""
+
+        if self.line_history is not None:
+            self.line_history.reset()
+
     def paste(self) -> None:
         text = QGuiApplication.clipboard().text()
 
         if text:
-            self.data_to_send.emit(text.replace("\r\n", "\r").replace("\n", "\r").encode("utf-8"))
+            payload = text.replace("\r\n", "\r").replace("\n", "\r").encode("utf-8")
+            if self.line_history is not None:
+                self.line_history.feed(payload)
+            self.data_to_send.emit(payload)
 
     def insert_text(self, text: str) -> None:
         """把文本放进终端（不回车），方便先改一改再执行。
 
-        AI 助手的"插入终端"按钮用它；等价于手动打字，但不会触发命令历史。
+        AI 助手的"插入终端"按钮用它；等价于手动打字，按 Enter 后才会记进命令历史。
         注意：文本里的换行等同于回车，多行文本会被逐行执行，调用方要自己拆。
         """
 
         if not text:
             return
 
-        self.data_to_send.emit(text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8"))
+        payload = text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+        if self.line_history is not None:
+            self.line_history.feed(payload)
+        self.data_to_send.emit(payload)
 
     # ------------------------------------------------------------------
     # 键盘
@@ -911,16 +932,37 @@ class TerminalView(QAbstractScrollArea):
             self.copy()
             return
 
+        # ↑/↓ 本地命令历史（Kali/bash 风格）：全屏程序（vim/less 等）会打开
+        # DECCKM 应用光标模式，此时把上下键原样交给远端。
+        if (
+            self.history_keys_enabled
+            and self.line_history is not None
+            and not control and not shift and not alt
+            and key in (Qt.Key.Key_Up, Qt.Key.Key_Down)
+            and not self.emulator.application_cursor_keys
+        ):
+            if self.line_history.navigate(key == Qt.Key.Key_Up):
+                self._offset = 0
+                self._sync_scrollbar()
+                return
+
         text = self._encode_key(event, control, shift, alt)
 
         if text:
             self._offset = 0
             self._sync_scrollbar()
+            if self.line_history is not None:
+                self.line_history.feed(text)
             self.data_to_send.emit(text)
 
     def _encode_key(self, event, control: bool, shift: bool, alt: bool) -> bytes:
         key = event.key()
         name = Qt.Key(key).name
+
+        # PySide6 的 Qt.Key.name 返回 "Key_Up" 这类带前缀的名字，
+        # 而 KEY_SEQUENCES 用的是 "Up" / "Return" 等短名。
+        if name.startswith("Key_"):
+            name = name[4:]
 
         if control and 0x41 <= key <= 0x5A:
             character = chr(key)
